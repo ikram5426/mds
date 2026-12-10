@@ -1,0 +1,31 @@
+// Shared types (safe to import from client and server code).
+
+export type Rates = Record<"m" | "f", { live: number; meat: number }>;
+
+export type AnimalType = "q" | "m" | "sd" | "aq"; // Qurbani, Meat, Sadqa, Aqiqa
+
+export type Animal = {
+  id: string;
+  emoji: string;
+  /** Optional photo URL, e.g. "/media/abc123.jpg" (uploaded from the admin page). */
+  image?: string;
+  animal: "goat" | "sheep";
+  type: AnimalType;
+  /** Which rate row to use for live/meat price. */
+  rates: "m" | "f";
+  dant: number;
+  /** Live weight, kg */
+  live: number;
+  /** Approx. meat weight, kg */
+  meat: number;
+  /** Fixed price, Rs. */
+  price: number;
+  en: { name: string; note: string };
+  ur: { name: string; note: string };
+};
+
+export type Store = {
+  phone: string;
+  rates: Rates;
+  animals: Animal[];
+};

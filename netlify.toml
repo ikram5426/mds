@@ -1,0 +1,13 @@
+# Netlify settings for MDS Meat.
+# Netlify detects Next.js and installs its Next.js adapter automatically.
+
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  # @netlify/blobs needs Node 22.12 or newer.
+  NODE_VERSION = "22"
+
+# Set ADMIN_PASSWORD in the Netlify dashboard (Site configuration → Environment variables),
+# not here: this file is public in your repository.
