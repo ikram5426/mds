@@ -163,6 +163,181 @@ html[dir="rtl"] .lb-nav{transform:translateY(-50%) scaleX(-1)}
 .lb-x:hover,.lb-nav:not(:disabled):hover{background:rgba(250,246,240,.26)}
 .lb-x:focus-visible,.lb-nav:focus-visible,.pic .slide:focus-visible{outline:3px solid #c9a227;outline-offset:2px}
 @media (hover:none){.lb-nav{display:none}}
-/* animal number (#12) on cards */
-.cap .tag .no{color:var(--brand);font-weight:700;font-family:system-ui,sans-serif}
 .card{scroll-margin-top:90px}
+
+/* ───────────────────────── Motion ─────────────────────────
+   Subtle, quick, transform/opacity only (smooth on phones).
+   Everything is switched off for visitors who ask for reduced motion. */
+:root{--ease-out:cubic-bezier(.2,.75,.25,1);--ease-soft:cubic-bezier(.4,0,.2,1)}
+@keyframes rise{from{opacity:0;translate:0 18px}to{opacity:1;translate:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes grow-x{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes shine{from{transform:translateX(-120%) skewX(-20deg)}to{transform:translateX(220%) skewX(-20deg)}}
+@keyframes drift{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(2%,-3%,0) scale(1.06)}}
+@keyframes lb-in{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+@keyframes hdr-shadow{to{box-shadow:0 6px 24px rgba(31,26,23,.12)}}
+
+@media (prefers-reduced-motion:no-preference){
+  /* Hero: title, gold underline and buttons arrive one after another */
+  .hero h1{animation:rise .8s var(--ease-out) both}
+  .hero h1::after{content:"";display:block;width:72px;height:3px;margin:16px auto 0;border-radius:3px;background:linear-gradient(90deg,var(--accent),var(--brand-light));transform-origin:center;animation:grow-x .9s .35s var(--ease-out) both}
+  .hero-cta{animation:rise .8s .2s var(--ease-out) both}
+
+  /* Soft moving light in the background (desktop only; phones hide it already) */
+  body::before{animation:drift 28s ease-in-out infinite alternate}
+
+  /* Buttons: gentle lift, light sweep, press feedback */
+  .btn{position:relative;overflow:hidden;isolation:isolate;transition:transform .25s var(--ease-out),box-shadow .25s var(--ease-out),background-color .25s,color .25s}
+  .btn::after{content:"";position:absolute;inset:0 auto 0 0;width:45%;z-index:-1;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);transform:translateX(-120%) skewX(-20deg)}
+  .btn:active{transform:scale(.97)}
+  .chip,.lang{transition:transform .2s var(--ease-out),background-color .2s,color .2s,box-shadow .2s}
+  .chip:active,.lang:active{transform:scale(.96)}
+  @media (hover:hover){
+    .btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(122,31,31,.25)}
+    .btn:hover::after{animation:shine .9s var(--ease-soft)}
+    .btn:active{transform:translateY(0) scale(.97)}
+    .btn.alt:hover{background:var(--brand);color:var(--brand-text)}
+    .chip:hover,.lang:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(31,26,23,.12)}
+    nav a{background:linear-gradient(var(--accent),var(--accent)) no-repeat 50% 100%/0 2px;transition:background-size .3s var(--ease-out)}
+    nav a:hover{background-size:100% 2px}
+
+    /* Cards and boxes lift slightly; photos zoom slowly */
+    .card,.step,.rt{transition:transform .4s var(--ease-out),box-shadow .4s var(--ease-out)}
+    .card:hover,.step:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(31,26,23,.18)}
+    .pic img{transition:transform .9s var(--ease-out)}
+    .card:hover .pic img{transform:scale(1.06)}
+    .svc .ic{display:inline-block;transition:transform .4s var(--ease-out)}
+    .svc:hover .ic{transform:translateY(-3px) rotate(-6deg) scale(1.08)}
+  }
+
+  /* Details panel: lines slide in one by one when it opens */
+  .over>*{opacity:0;transform:translateY(10px);transition:opacity .25s,transform .25s var(--ease-out)}
+  .over>.x{transform:scale(.8)}
+  .card.open .over>*{opacity:1;transform:none;transition-duration:.45s}
+  @media (hover:hover){.card:hover .over>*{opacity:1;transform:none;transition-duration:.45s}}
+  .card.open .over>:nth-child(2),.card:hover .over>:nth-child(2){transition-delay:.04s}
+  .card.open .over>:nth-child(3),.card:hover .over>:nth-child(3){transition-delay:.08s}
+  .card.open .over>:nth-child(4),.card:hover .over>:nth-child(4){transition-delay:.12s}
+  .card.open .over>:nth-child(5),.card:hover .over>:nth-child(5){transition-delay:.16s}
+  .card.open .over>:nth-child(n+6),.card:hover .over>:nth-child(n+6){transition-delay:.2s}
+
+  /* Photo viewer opens smoothly */
+  .lightbox[open]{animation:fade .25s var(--ease-soft)}
+  .lightbox[open] .lb-track{animation:lb-in .35s var(--ease-out)}
+  .pic .dots i{transition:transform .3s var(--ease-out),background-color .3s}
+
+  /* Scroll reveals: things rise into place as they come into view.
+     Pure CSS (runs off the main thread); browsers without support just show everything. */
+  @supports (animation-timeline:view()){
+    /* headings and their subtitles stay still and sharp; only boxes, cards and buttons rise in */
+    .filters,.rt,.unit,.step,.card,.cta{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
+    .steps>.step:nth-child(2),.grid>.card:nth-child(3n+2){animation-range:entry 8% entry 78%}
+    .steps>.step:nth-child(3),.grid>.card:nth-child(3n+3){animation-range:entry 16% entry 86%}
+    .steps>.step:nth-child(4){animation-range:entry 24% entry 94%}
+    /* header gains a soft shadow once the page is scrolled */
+    header{animation:hdr-shadow linear both;animation-timeline:scroll();animation-range:0 160px}
+  }
+}
+/* hide the card's own caption under the details panel, so it doesn't show through */
+.cap{transition:opacity .25s}
+.card.open .cap{opacity:0}
+@media (hover:hover){.card:hover .cap{opacity:0}}
+
+/* Filter buttons: chosen one fills smoothly with a small pop; cards re-enter one after another */
+@keyframes card-in{from{opacity:0;translate:0 22px;scale:.97}to{opacity:1;translate:none;scale:none}}
+@media (prefers-reduced-motion:no-preference){
+  .chip{transition:transform .2s var(--ease-out),background-color .3s var(--ease-soft),color .3s var(--ease-soft),border-color .3s,box-shadow .3s}
+  /* same feel as the hero buttons: light sweep, lift, red fill, press */
+  .chip{position:relative;overflow:hidden;isolation:isolate}
+  .chip::after{content:"";position:absolute;inset:0 auto 0 0;width:45%;z-index:-1;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);transform:translateX(-120%) skewX(-20deg)}
+  .chip.on{box-shadow:0 10px 22px rgba(122,31,31,.25)}
+  .chip.on::after{animation:shine .9s var(--ease-soft)}
+  .chip:active{transform:scale(.97)}
+  @media (hover:hover){
+    .chip:hover{transform:translateY(-2px);background:var(--brand);color:var(--brand-text);border-color:var(--brand);box-shadow:0 10px 22px rgba(122,31,31,.25)}
+    .chip:hover::after{animation:shine .9s var(--ease-soft)}
+    .chip:active{transform:translateY(0) scale(.97)}
+  }
+  .grid.filtered>.card{animation:card-in .5s var(--ease-out) both}
+  .grid.filtered>.card:nth-child(2){animation-delay:.06s}
+  .grid.filtered>.card:nth-child(3){animation-delay:.12s}
+  .grid.filtered>.card:nth-child(4){animation-delay:.18s}
+  .grid.filtered>.card:nth-child(5){animation-delay:.24s}
+  .grid.filtered>.card:nth-child(n+6){animation-delay:.3s}
+  @supports (animation-timeline:view()){
+    /* the four buttons arrive one after another while scrolling */
+    .filters{animation:none}
+    .filters>.chip{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 90%}
+    .filters>.chip:nth-child(2){animation-range:entry 10% entry 100%}
+    .filters>.chip:nth-child(3){animation-range:entry 20% cover 30%}
+    .filters>.chip:nth-child(4){animation-range:entry 30% cover 40%}
+    .filters>.chip.on{animation:none}
+  }
+}
+
+/* Hero: both buttons look the same at rest (outlined) and fill with red on hover / press */
+.hero-cta .btn{background:transparent;color:var(--brand);border:2px solid var(--brand);transition:transform .25s var(--ease-out),box-shadow .25s var(--ease-out),background-color .25s,color .25s}
+.hero-cta .btn:active{background:var(--brand);color:var(--brand-text)}
+@media (hover:hover){.hero-cta .btn:hover{background:var(--brand);color:var(--brand-text)}}
+
+/* Details panel: the photo shows through at the top under a soft fade; all details sit together
+   at the bottom (no empty gap on tall phone cards). Later in the file, so it wins over the rules above. */
+.over{background:linear-gradient(to bottom,rgba(31,26,23,.2) 0%,rgba(31,26,23,.72) 18%,rgba(31,26,23,.93) 34%,#241e1b 50%,#241e1b 100%);backdrop-filter:none;-webkit-backdrop-filter:none}
+.pic .count,.pic .dots{transition:opacity .25s}
+.card.open .pic .count,.card.open .pic .dots{opacity:0}
+@media (hover:hover){.card:hover .pic .count,.card:hover .pic .dots{opacity:0}}
+.over>.tag{margin-top:auto}
+.over .pl{margin-top:10px}
+.over .tag,.over h3,.over .facts{text-shadow:0 1px 8px rgba(0,0,0,.45)}
+.over .x{background:rgba(31,26,23,.45)}
+
+/* Details panel text: larger and with room between lines (Nastaliq needs tall lines) */
+.over .facts{font-size:15.5px;line-height:1.6}
+.pl div{font-size:14px}
+.pl b{font-size:16px}
+.pl .fx b{font-size:21px}
+html[lang="ur"] .over .facts{font-size:19px;line-height:2.05}
+html[lang="ur"] .pl div{font-size:18.5px;line-height:1.9}
+html[lang="ur"] .pl b{font-size:18px}
+html[lang="ur"] .pl .fx b{font-size:23px}
+html[lang="ur"] .over h3{font-size:27px;line-height:1.7}
+html[lang="ur"] .over{gap:4px}
+html[lang="ur"] .pl{gap:2px}
+/* computers: cards are narrower (about 300px), so slightly smaller than on phones */
+@media (min-width:561px){
+  html[lang="ur"] .over h3{font-size:24px;line-height:1.6}
+  html[lang="ur"] .over .facts{font-size:18px;line-height:1.9}
+  html[lang="ur"] .pl div{font-size:17px;line-height:1.7}
+  html[lang="ur"] .pl b{font-size:16.5px}
+  html[lang="ur"] .pl .fx b{font-size:21px}
+}
+/* photos button (📷 5) sits next to the WhatsApp button */
+.over-actions{display:flex;gap:8px;align-items:stretch}
+.over-actions .btn{margin:0}
+.over-actions .wa{flex:1}
+.over-actions .photos-btn{flex:none;padding:9px 16px;font-family:system-ui,sans-serif;font-size:15px;white-space:nowrap;display:flex;align-items:center;gap:6px}
+html[lang="ur"] .over-actions .photos-btn{font-size:16px;line-height:1.2;padding:9px 16px}
+/* card: "View details" with a compact 📷 n photos button beside it */
+.cap-actions{grid-column:1/-1;grid-row:3;display:flex;gap:8px;margin-top:10px}
+.cap-actions .btn{margin:0}
+.cap .cap-actions .btn:not(.photos-btn){flex:1;width:auto}
+.cap .cap-actions .photos-btn{flex:none;width:auto;display:flex;align-items:center;gap:6px;padding:8px 14px;background:transparent;color:var(--brand);border:2px solid var(--brand);font:600 14px system-ui,sans-serif;white-space:nowrap}
+@media (hover:hover){.cap .cap-actions .photos-btn:hover{background:var(--brand);color:var(--brand-text)}}
+/* card buttons: details and photos share the row equally */
+.cap .cap-actions>.btn{flex:1 1 0;min-width:0;justify-content:center}
+.cap .cap-actions .photos-btn{font-size:14px;padding:8px 10px}
+.cap .cap-actions .photos-btn span{font-size:17px;line-height:1}
+html[lang="ur"] .cap .cap-actions .photos-btn{font-family:var(--font-urdu),"Jameel Noori Nastaleeq",serif;font-weight:400;font-size:18px;line-height:2.2;padding:6px 10px}
+@media (min-width:561px){html[lang="ur"] .cap .cap-actions .photos-btn{font-size:20px}}
+/* Details panel bottom row mirrors the card's: same place, same size, so the photos button doesn't move */
+.over{padding-inline:14px;padding-bottom:14px}
+.over-actions>.btn{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;font-size:14px;line-height:1.6}
+.over-actions .photos-btn{padding:8px 10px;font:600 14px/1.6 system-ui,sans-serif;background:transparent;color:#faf6f0;border:2px solid rgba(250,246,240,.6)}
+.over-actions .photos-btn span{font-size:17px;line-height:1}
+@media (hover:hover){.over-actions .photos-btn:hover{background:#faf6f0;color:var(--brand)}}
+html[lang="ur"] .over-actions>.btn{padding:6px 14px;line-height:2.2;font-size:18px}
+html[lang="ur"] .over-actions .photos-btn{font-family:var(--font-urdu),"Jameel Noori Nastaleeq",serif;font-weight:400;padding:6px 10px}
+@media (min-width:561px){html[lang="ur"] .over-actions>.btn{font-size:20px}}
+.over .over-actions>.btn{padding-top:8px;padding-bottom:8px;line-height:1.6;white-space:nowrap}
+.cap .cap-actions>.btn{line-height:1.6;white-space:nowrap}
+html[lang="ur"] .over .over-actions>.btn,html[lang="ur"] .cap .cap-actions>.btn{padding-top:6px;padding-bottom:6px;line-height:2.2}

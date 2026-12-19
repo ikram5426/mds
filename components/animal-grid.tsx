@@ -38,6 +38,8 @@ export function AnimalGrid({
   pageUrl: string;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
+  // Becomes true once a visitor picks a filter, so the cards then animate in (not on first load).
+  const [picked, setPicked] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [gallery, setGallery] = useState<{ animal: Animal; start: number } | null>(null);
   const shown = animals.filter((a) => matches(a, filter));
@@ -66,14 +68,18 @@ export function AnimalGrid({
             type="button"
             className={`chip${filter === key ? " on" : ""}`}
             aria-pressed={filter === key}
-            onClick={() => setFilter(filter === key ? "all" : key)}
+            onClick={() => {
+              setFilter(filter === key ? "all" : key);
+              setPicked(true);
+            }}
           >
             {d[label] as string}
           </button>
         ))}
       </div>
 
-      <div className="grid">
+      {/* key: a new filter re-creates the cards, which replays their entrance animation */}
+      <div key={picked ? filter : undefined} className={`grid${picked ? " filtered" : ""}`}>
         {shown.map((a) => {
           const x = a[lang];
           const r = rates[a.rates];
@@ -82,13 +88,26 @@ export function AnimalGrid({
             <div key={a.id} id={`a${a.no}`} className={`card${open === a.id ? " open" : ""}`}>
               <CardPhotos images={a.images} name={x.name} emoji={a.emoji} d={d} onOpen={(start) => setGallery({ animal: a, start })} />
               <div className="cap">
-                <span className="tag">{d[a.type]} · <span className="no">{d.no.replace("{n}", String(a.no))}</span></span>
+                <span className="tag">{d[a.type]}</span>
                 <h3>{x.name}</h3>
                 <div className="price">{pF}</div>
-                <button type="button" className="btn" onClick={() => setOpen(a.id)}>{d.det}</button>
+                <div className="cap-actions">
+                  <button type="button" className="btn" onClick={() => setOpen(a.id)}>{d.det}</button>
+                  {a.images.length > 0 && (
+                    <button
+                      type="button"
+                      className="btn alt photos-btn"
+                      aria-label={d.viewPhotos.replace("{n}", String(a.images.length))}
+                      title={d.viewPhotos.replace("{n}", String(a.images.length))}
+                      onClick={() => setGallery({ animal: a, start: 0 })}
+                    >
+                      <span aria-hidden="true">📷</span> {d.photos.replace("{n}", String(a.images.length))}
+                    </button>
+                  )}
+                </div>
               </div>
               <div className="over">
-                <span className="tag">{d[a.type]} · {d.no.replace("{n}", String(a.no))}</span>
+                <span className="tag">{d[a.type]}</span>
                 <h3>{x.name}</h3>
                 <ul className="facts">
                   <li>{d.dant}: {a.dant}</li>
@@ -101,26 +120,34 @@ export function AnimalGrid({
                   <div><span>{d.pm}</span><b>{money(d, a.meat * r.meat)}</b></div>
                   <div className="fx"><span>{d.pf}</span><b>{pF}</b></div>
                 </div>
-                {a.images.length > 0 && (
-                  <button type="button" className="btn alt photos-btn" onClick={() => setGallery({ animal: a, start: 0 })}>
-                    📷 {d.viewPhotos.replace("{n}", String(a.images.length))}
-                  </button>
-                )}
-                <a
-                  className="btn wa"
-                  target="_blank"
-                  rel="noopener"
-                  href={waLink(
-                    phone,
-                    d.mg
-                      .replace("{no}", String(a.no))
-                      .replace("{name}", x.name)
-                      .replace("{price}", pF)
-                      .replace("{link}", `${pageUrl}#a${a.no}`),
+                <div className="over-actions">
+                  <a
+                    className="btn wa"
+                    target="_blank"
+                    rel="noopener"
+                    href={waLink(
+                      phone,
+                      d.mg
+                        .replace("{no}", String(a.no))
+                        .replace("{name}", x.name)
+                        .replace("{price}", pF)
+                        .replace("{link}", `${pageUrl}#a${a.no}`),
+                    )}
+                  >
+                    {a.images.length > 0 ? d.askShort : d.ask}
+                  </a>
+                  {a.images.length > 0 && (
+                    <button
+                      type="button"
+                      className="btn alt photos-btn"
+                      aria-label={d.viewPhotos.replace("{n}", String(a.images.length))}
+                      title={d.viewPhotos.replace("{n}", String(a.images.length))}
+                      onClick={() => setGallery({ animal: a, start: 0 })}
+                    >
+                      <span aria-hidden="true">📷</span> {d.photos.replace("{n}", String(a.images.length))}
+                    </button>
                   )}
-                >
-                  {d.ask}
-                </a>
+                </div>
                 <button type="button" className="x" aria-label={d.close} onClick={() => setOpen(null)}>×</button>
               </div>
             </div>

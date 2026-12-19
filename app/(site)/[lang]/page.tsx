@@ -40,8 +40,10 @@ export default async function Home(props: PageProps<"/[lang]">) {
       <main>
         <div className="wrap hero">
           <h1>{d.h1}</h1>
-          <a className="btn" href="#goats">{d.view}</a>
-          <WaButton className="btn alt" message={d.m1} label={d.wa} />
+          <div className="hero-cta">
+            <a className="btn" href="#goats">{d.view}</a>
+            <WaButton className="btn alt" message={d.m1} label={d.wa} />
+          </div>
         </div>
 
         <section id="rates">
