@@ -91,10 +91,11 @@ export function Lightbox({
   useEffect(() => {
     const dlg = dialog.current;
     if (!dlg) return;
-    dlg.showModal();
+    if (!dlg.open) dlg.showModal();
     // jump to the photo that was tapped, without animating
     requestAnimationFrame(() => goTo(start, false));
-    return () => dlg.close();
+    // No dlg.close() on cleanup: it fires "close" → onClose, which would shut the viewer
+    // right after opening when React re-runs effects (Strict Mode). Unmounting removes it anyway.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once when opened
   }, []);
 
