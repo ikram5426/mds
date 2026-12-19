@@ -48,20 +48,18 @@ export default async function Home(props: PageProps<"/[lang]">) {
 
         <section id="rates">
           <div className="wrap">
-            <h2>{d.h2r}</h2>
-            <div className="rt">
-              <table>
-                <thead>
-                  <tr><th>{d.c1}</th><th>{d.c2}</th><th>{d.c3}</th></tr>
-                </thead>
-                <tbody>
-                  <Suspense fallback={<RateRows d={d} />}>
-                    <LiveRateRows d={d} />
-                  </Suspense>
-                </tbody>
-              </table>
+            <div className="rates-head">
+              <div>
+                <span className="eyebrow">{d.eyebrow}</span>
+                <h2>{d.h2r} <small>{d.perKg}</small></h2>
+              </div>
+              <p className="unit">{d.unit}</p>
             </div>
-            <p className="unit">{d.unit}</p>
+            <div className="rate-cards">
+              <Suspense fallback={<RateCards d={d} />}>
+                <LiveRateCards d={d} />
+              </Suspense>
+            </div>
           </div>
         </section>
 
@@ -152,19 +150,25 @@ async function PhoneLink() {
   return <a style={{ color: "inherit" }} href={`tel:+${phone}`}>+{phone}</a>;
 }
 
-function RateRows({ d, rates }: { d: Dict; rates?: Awaited<ReturnType<typeof getStore>>["rates"] }) {
-  return RATE_ROWS.map((r) => (
-    <tr key={r.key}>
-      <td>{d[r.key]}</td>
-      <td className="l">{rates ? fmt(rates[r.rates].live) : "…"}</td>
-      <td className="m">{rates ? fmt(rates[r.rates].meat) : "…"}</td>
-    </tr>
-  ));
+function RateCards({ d, rates }: { d: Dict; rates?: Awaited<ReturnType<typeof getStore>>["rates"] }) {
+  return RATE_ROWS.map((r) => {
+    // "Dumba (male sheep)" → name "Dumba" with "male sheep" underneath
+    const [name, kind] = d[r.key].replace(")", "").split(" (");
+    return (
+      <div className="rate-card" key={r.key}>
+        <h3>{name}{kind && <small>{kind}</small>}</h3>
+        <dl>
+          <div><dt>{d.c2}</dt><dd className="l">{rates ? fmt(rates[r.rates].live) : "…"}</dd></div>
+          <div><dt>{d.c3}</dt><dd className="m">{rates ? fmt(rates[r.rates].meat) : "…"}</dd></div>
+        </dl>
+      </div>
+    );
+  });
 }
 
-async function LiveRateRows({ d }: { d: Dict }) {
+async function LiveRateCards({ d }: { d: Dict }) {
   const { rates } = await getStore();
-  return <RateRows d={d} rates={rates} />;
+  return <RateCards d={d} rates={rates} />;
 }
 
 async function Animals({ lang, d }: { lang: Locale; d: Dict }) {
