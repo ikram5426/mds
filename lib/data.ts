@@ -4,6 +4,8 @@ import type { Animal } from "./types";
 // After that, edit everything from the admin page at /admin.
 
 export const DEFAULT_PHONE = "923159503904"; // country code + number, no + or spaces
+/** What the Google Map shows: an address, or exact "latitude,longitude". Editable in /admin. */
+export const DEFAULT_MAP = "Hub River Road, Naval Colony, Saeed Abad, Karachi";
 
 /** Rates in Rs. per kg. m = male rates, f = female rates. */
 export const DEFAULT_RATES = {

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import type { Animal, Store } from "@/lib/types";
+import { DEFAULT_MAP } from "@/lib/data";
 import {
   deleteAnimal,
   discardPhoto,
@@ -146,6 +147,7 @@ function ToastView({ toast }: { toast: Toast }) {
 
 function SettingsForm({ store, onResult }: { store: Store; onResult: (r: Result) => void }) {
   const [phone, setPhone] = useState(store.phone);
+  const [map, setMap] = useState(store.map ?? "");
   const [rates, setRates] = useState(() => ({
     ml: String(store.rates.m.live), mm: String(store.rates.m.meat),
     fl: String(store.rates.f.live), fm: String(store.rates.f.meat),
@@ -163,6 +165,7 @@ function SettingsForm({ store, onResult }: { store: Store; onResult: (r: Result)
           start(async () => {
             onResult(await saveSettings({
               phone,
+              map,
               rates: { m: { live: +rates.ml, meat: +rates.mm }, f: { live: +rates.fl, meat: +rates.fm } },
             }));
           });
@@ -178,6 +181,14 @@ function SettingsForm({ store, onResult }: { store: Store; onResult: (r: Result)
         <label className="field">
           WhatsApp / phone number (country code, no + or spaces)
           <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="numeric" placeholder="923001234567" />
+        </label>
+        <label className="field">
+          Google Map location
+          <input value={map} onChange={(e) => setMap(e.target.value)} placeholder={DEFAULT_MAP} maxLength={300} />
+          <span className="muted small">
+            Leave empty to use the address. For an exact pin: in Google Maps, long-press (or right-click) your shop
+            and copy the numbers, like 24.9123, 66.9781.
+          </span>
         </label>
         <button className="btn" disabled={pending}>{pending ? "Saving…" : "Save rates & contact"}</button>
       </form>

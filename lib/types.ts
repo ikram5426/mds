@@ -32,6 +32,8 @@ export type Store = {
   phone: string;
   rates: Rates;
   animals: Animal[];
+  /** Google Map location: an address or "latitude,longitude" (empty → the default address). */
+  map?: string;
   /** Highest animal number ever given out, so numbers of deleted animals are not reused. */
   lastNo: number;
 };

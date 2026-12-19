@@ -5,6 +5,7 @@ import { cacheLife } from "next/cache";
 import { AnimalGrid } from "@/components/animal-grid";
 import { LangToggle } from "@/components/lang-toggle";
 import { getStore } from "@/lib/store";
+import { DEFAULT_MAP } from "@/lib/data";
 import { dictionaries, fmt, hasLocale, homePath, waLink, type Dict, type Locale } from "@/lib/i18n";
 
 const RATE_ROWS = [
@@ -112,7 +113,7 @@ export default async function Home(props: PageProps<"/[lang]">) {
         </section>
 
         <section id="contact">
-          <div className="wrap">
+          <div className="wrap contact-grid">
             <div className="cta">
               <h2>{d.ctah}</h2>
               <p>{d.ctap}</p>
@@ -121,6 +122,9 @@ export default async function Home(props: PageProps<"/[lang]">) {
                 📞 <bdi><Suspense fallback={<span>…</span>}><PhoneLink /></Suspense></bdi> · 📍 <span>{d.addr}</span>
               </p>
             </div>
+            <Suspense fallback={<MapCard lang={lang} d={d} where={DEFAULT_MAP} />}>
+              <LiveMapCard lang={lang} d={d} />
+            </Suspense>
           </div>
         </section>
       </main>
@@ -150,6 +154,36 @@ function WaButton({ className, message, label }: { className: string; message: s
 async function LiveWaButton({ className, message, label }: { className: string; message: string; label: string }) {
   const { phone } = await getStore();
   return <a className={className} href={waLink(phone, message)} target="_blank" rel="noopener">{label}</a>;
+}
+
+/** Google Map of the shop (free embed, no API key) with a button that opens directions. */
+function MapCard({ lang, d, where }: { lang: Locale; d: Dict; where: string }) {
+  const q = encodeURIComponent(where);
+  return (
+    <div className="map-card">
+      <iframe
+        title={`${d.mapTitle}: ${d.addr}`}
+        src={`https://www.google.com/maps?q=${q}&z=16&hl=${lang}&output=embed`}
+        loading="lazy"
+        referrerPolicy="no-referrer-when-downgrade"
+        allowFullScreen
+      />
+      <div className="map-info">
+        <div>
+          <b>📍 {d.mapTitle}</b>
+          <span>{d.addr}</span>
+        </div>
+        <a className="btn" href={`https://www.google.com/maps/search/?api=1&query=${q}`} target="_blank" rel="noopener">
+          {d.openMap}
+        </a>
+      </div>
+    </div>
+  );
+}
+
+async function LiveMapCard({ lang, d }: { lang: Locale; d: Dict }) {
+  const { map } = await getStore();
+  return <MapCard lang={lang} d={d} where={map || DEFAULT_MAP} />;
 }
 
 async function PhoneLink() {

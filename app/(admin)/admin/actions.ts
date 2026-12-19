@@ -137,11 +137,12 @@ export async function moveAnimal(id: string, dir: -1 | 1): Promise<Result> {
 
 // ── Rates & contact ──────────────────────────────────────────────────────
 
-export async function saveSettings(input: { phone: string; rates: Rates }): Promise<Result> {
+export async function saveSettings(input: { phone: string; rates: Rates; map?: string }): Promise<Result> {
   return run((s) => {
     const phone = String(input.phone ?? "").replace(/\D/g, "");
     if (phone.length < 10 || phone.length > 15) throw new Invalid("Phone must be 10–15 digits, with country code (e.g. 923001234567).");
     s.phone = phone;
+    s.map = parseMap(input.map);
     for (const k of ["m", "f"] as const) {
       const label = k === "m" ? "Male" : "Female";
       s.rates[k] = {
@@ -184,4 +185,14 @@ export async function discardPhoto(url: string) {
   await requireAdmin();
   const s = await readStore();
   if (!s.animals.some((a) => a.images.includes(url))) await deletePhoto(url);
+}
+
+/** Map location: an address, "lat,lng", or a pasted Google Maps link (its "@lat,lng" is used). */
+function parseMap(v: unknown): string {
+  const t = String(v ?? "").trim();
+  const at = /@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/.exec(t);
+  if (at) return `${at[1]},${at[2]}`;
+  if (/^https?:\/\//i.test(t)) throw new Invalid("Paste the address or the coordinates (like 24.9123, 66.9781), not a short link.");
+  if (t.length > 200) throw new Invalid("Map location is too long (max 200 characters).");
+  return t;
 }
