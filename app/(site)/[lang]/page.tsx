@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import { cacheLife } from "next/cache";
 import { AnimalGrid } from "@/components/animal-grid";
 import { LangToggle } from "@/components/lang-toggle";
 import { getStore } from "@/lib/store";
-import { dictionaries, fmt, hasLocale, waLink, type Dict, type Locale } from "@/lib/i18n";
+import { dictionaries, fmt, hasLocale, homePath, waLink, type Dict, type Locale } from "@/lib/i18n";
 
 const RATE_ROWS = [
   { key: "r2", rates: "m" },
@@ -166,5 +167,10 @@ async function LiveRateRows({ d }: { d: Dict }) {
 
 async function Animals({ lang, d }: { lang: Locale; d: Dict }) {
   const { animals, rates, phone } = await getStore();
-  return <AnimalGrid lang={lang} d={d} animals={animals} rates={rates} phone={phone} />;
+  // Full address of this page, so each WhatsApp message can link back to the exact animal.
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto = h.get("x-forwarded-proto")?.split(",")[0] ?? (/^(localhost|127\.)/.test(host) ? "http" : "https");
+  const pageUrl = `${proto}://${host}${homePath[lang]}`;
+  return <AnimalGrid lang={lang} d={d} animals={animals} rates={rates} phone={phone} pageUrl={pageUrl} />;
 }

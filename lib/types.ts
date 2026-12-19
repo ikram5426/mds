@@ -6,6 +6,8 @@ export type AnimalType = "q" | "m" | "sd" | "aq"; // Qurbani, Meat, Sadqa, Aqiqa
 
 export type Animal = {
   id: string;
+  /** Animal number shown to customers (#12) and sent in the WhatsApp message. Never changes or gets reused. */
+  no: number;
   emoji: string;
   /** Photo URLs, e.g. "/media/abc123.jpg" (uploaded from the admin page). The first one is the cover. */
   images: string[];
@@ -28,4 +30,6 @@ export type Store = {
   phone: string;
   rates: Rates;
   animals: Animal[];
+  /** Highest animal number ever given out, so numbers of deleted animals are not reused. */
+  lastNo: number;
 };

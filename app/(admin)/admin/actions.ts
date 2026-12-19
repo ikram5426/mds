@@ -50,7 +50,7 @@ function oneOf<T extends string>(v: unknown, allowed: readonly T[], label: strin
 const PHOTO_URL = /^\/media\/[a-f0-9]{16}\.(jpg|png|webp)$/;
 const MAX_PHOTOS = 8;
 
-function parseAnimal(input: Partial<Animal>): Omit<Animal, "id"> {
+function parseAnimal(input: Partial<Animal>): Omit<Animal, "id" | "no"> {
   const animal = oneOf(input.animal, ["goat", "sheep"] as const, "Animal");
   const enName = text(input.en?.name, "English name", 60, true);
   if (input.images !== undefined && !Array.isArray(input.images)) throw new Invalid("Photos are not valid.");
@@ -96,14 +96,14 @@ export async function saveAnimal(input: Partial<Animal>): Promise<Result> {
   return run(async (s) => {
     const data = parseAnimal(input);
     if (!input.id) {
-      s.animals.push({ id: newId(), ...data });
+      s.animals.push({ id: newId(), no: ++s.lastNo, ...data });
       return;
     }
     const i = s.animals.findIndex((a) => a.id === input.id);
     if (i < 0) throw new Invalid("This animal no longer exists. Reload the page.");
     // delete photos that were removed from this animal
     for (const url of s.animals[i].images) if (!data.images.includes(url)) await deletePhoto(url);
-    s.animals[i] = { id: input.id, ...data };
+    s.animals[i] = { id: input.id, no: s.animals[i].no, ...data };
   });
 }
 

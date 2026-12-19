@@ -79,7 +79,7 @@ export function AdminPanel({ initial }: { initial: Store }) {
                   {a.images[0] ? <img src={a.images[0]} alt="" /> : a.emoji}
                 </span>
                 <span className="info">
-                  <b>{a.en.name}</b>
+                  <b><span className="no">#{a.no}</span> {a.en.name}</b>
                   <span className="ur" lang="ur" dir="rtl">{a.ur.name}</span>
                   <span className="muted small">
                     {TYPE_LABEL[a.type]} · {a.live} kg · <b className="price">{rs(a.price)}</b>
@@ -292,7 +292,7 @@ function AnimalEditor({
       <header className="top">
         <div className="wrap row between">
           <button className="sm" onClick={cancel}>← Back</button>
-          <b>{isNew ? "Add animal" : `Edit: ${initial.en?.name}`}</b>
+          <b>{isNew ? "Add animal" : `Edit #${initial.no}: ${initial.en?.name}`}</b>
           <span />
         </div>
       </header>

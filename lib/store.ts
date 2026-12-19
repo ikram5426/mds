@@ -131,16 +131,20 @@ function seed(): Store {
     phone: DEFAULT_PHONE,
     rates: structuredClone(DEFAULT_RATES),
     // Fixed ids, so every read of the starting data agrees on which animal is which.
-    animals: DEFAULT_ANIMALS.map((a, i) => ({ ...structuredClone(a), id: `seed${i + 1}`, images: [] })),
+    animals: DEFAULT_ANIMALS.map((a, i) => ({ ...structuredClone(a), id: `seed${i + 1}`, no: i + 1, images: [] })),
+    lastNo: DEFAULT_ANIMALS.length,
   };
 }
 
-/** Brings data saved by older versions up to date (single `image` → `images` list). */
+/** Brings data saved by older versions up to date (single `image` → `images` list, animal numbers). */
 function normalize(s: Store): Store {
   for (const a of s.animals as (Store["animals"][number] & { image?: string })[]) {
     if (!Array.isArray(a.images)) a.images = a.image ? [a.image] : [];
     delete a.image;
   }
+  // Give numbers to animals saved before numbers existed, in list order (same result on every read).
+  s.lastNo = Math.max(s.lastNo || 0, ...s.animals.map((a) => (Number.isInteger(a.no) && a.no > 0 ? a.no : 0)));
+  for (const a of s.animals) if (!(Number.isInteger(a.no) && a.no > 0)) a.no = ++s.lastNo;
   return s;
 }
 
