@@ -7,8 +7,8 @@ export type AnimalType = "q" | "m" | "sd" | "aq"; // Qurbani, Meat, Sadqa, Aqiqa
 export type Animal = {
   id: string;
   emoji: string;
-  /** Optional photo URL, e.g. "/media/abc123.jpg" (uploaded from the admin page). */
-  image?: string;
+  /** Photo URLs, e.g. "/media/abc123.jpg" (uploaded from the admin page). The first one is the cover. */
+  images: string[];
   animal: "goat" | "sheep";
   type: AnimalType;
   /** Which rate row to use for live/meat price. */

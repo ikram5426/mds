@@ -40,6 +40,10 @@ const en = {
   /** {name} and {price} are filled in for each animal. */
   mg: "Assalam o Alaikum, I’m interested in the {name} ({price}). Is it available?",
   currency: "Rs. {n}",
+  viewPhotos: "View photos ({n})",
+  photoOf: "Photo {n} of {total}",
+  prevPhoto: "Previous photo",
+  nextPhoto: "Next photo",
 };
 
 export type Dict = typeof en;
@@ -75,6 +79,10 @@ const ur: Dict = {
   m5: "السلام علیکم، مجھے بکرے کی ہوم ڈیلیوری چاہیے۔ میرا علاقہ ہے: ",
   mg: "السلام علیکم، مجھے {name} ({price}) میں دلچسپی ہے۔ کیا یہ دستیاب ہے؟",
   currency: "{n} روپے",
+  viewPhotos: "تصاویر دیکھیں ({n})",
+  photoOf: "تصویر {n} از {total}",
+  prevPhoto: "پچھلی تصویر",
+  nextPhoto: "اگلی تصویر",
 };
 
 export const dictionaries: Record<Locale, Dict> = { en, ur };

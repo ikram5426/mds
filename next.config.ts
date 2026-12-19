@@ -8,6 +8,10 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "4mb" },
   },
   cacheComponents: true,
+  images: {
+    // Animal photos uploaded from the admin page are served from /media/<random>.jpg
+    localPatterns: [{ pathname: "/media/**", search: "" }],
+  },
   // English is served at "/" (internally the /en page); /en redirects back to "/".
   async redirects() {
     return [{ source: "/en", destination: "/", permanent: true }];

@@ -15,6 +15,8 @@ import {
 
 const TYPE_LABEL: Record<Animal["type"], string> = { q: "Qurbani", m: "Meat", sd: "Sadqa", aq: "Aqiqa" };
 
+const MAX_PHOTOS = 8;
+
 const rs = (n: number) => "Rs. " + Math.round(n).toLocaleString("en-US");
 
 type Toast = { kind: "ok" | "err"; text: string } | null;
@@ -64,7 +66,7 @@ export function AdminPanel({ initial }: { initial: Store }) {
         <section className="card">
           <div className="row between">
             <h2>Animals ({store.animals.length})</h2>
-            <button className="btn" onClick={() => setEditing({ animal: "goat", type: "q", rates: "m", dant: 2, en: { name: "", note: "" }, ur: { name: "", note: "" } })}>
+            <button className="btn" onClick={() => setEditing({ animal: "goat", type: "q", rates: "m", dant: 2, images: [], en: { name: "", note: "" }, ur: { name: "", note: "" } })}>
               + Add animal
             </button>
           </div>
@@ -74,13 +76,14 @@ export function AdminPanel({ initial }: { initial: Store }) {
               <li key={a.id} className="item">
                 <span className="thumb" aria-hidden>
                   {/* eslint-disable-next-line @next/next/no-img-element -- tiny admin thumbnail */}
-                  {a.image ? <img src={a.image} alt="" /> : a.emoji}
+                  {a.images[0] ? <img src={a.images[0]} alt="" /> : a.emoji}
                 </span>
                 <span className="info">
                   <b>{a.en.name}</b>
                   <span className="ur" lang="ur" dir="rtl">{a.ur.name}</span>
                   <span className="muted small">
                     {TYPE_LABEL[a.type]} · {a.live} kg · <b className="price">{rs(a.price)}</b>
+                    {a.images.length > 0 && <> · 📷 {a.images.length}</>}
                   </span>
                 </span>
                 <span className="actions">
@@ -227,9 +230,10 @@ function AnimalEditor({
     price: String(initial.price ?? ""),
     en: { name: initial.en?.name ?? "", note: initial.en?.note ?? "" },
     ur: { name: initial.ur?.name ?? "", note: initial.ur?.note ?? "" },
+    images: initial.images ?? [],
   }));
   const [uploads, setUploads] = useState<string[]>([]); // photos uploaded in this edit
-  const [uploading, setUploading] = useState(false);
+  const [uploading, setUploading] = useState<string | null>(null); // progress text while uploading
   const [pending, start] = useTransition();
   const isNew = !initial.id;
 
@@ -242,24 +246,45 @@ function AnimalEditor({
     onCancel();
   }
 
-  async function onPhoto(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+  async function onPhotos(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = [...(e.target.files ?? [])];
     e.target.value = "";
-    if (!file) return;
-    setUploading(true);
-    try {
-      const fd = new FormData();
-      fd.append("photo", await shrink(file), "photo.jpg");
-      const res = await uploadPhoto(fd);
-      if (!res.ok) return setToast({ kind: "err", text: res.error });
-      if (a.image && uploads.includes(a.image)) discardPhoto(a.image);
-      setUploads((u) => [...u, res.url]);
-      setA((x) => ({ ...x, image: res.url }));
-    } catch {
-      setToast({ kind: "err", text: "Could not upload this photo. Try a different one." });
-    } finally {
-      setUploading(false);
+    const room = MAX_PHOTOS - a.images.length;
+    if (files.length > room) setToast({ kind: "err", text: `You can add ${room} more photo${room === 1 ? "" : "s"} (max ${MAX_PHOTOS} per animal).` });
+    const todo = files.slice(0, Math.max(0, room));
+    let failed = 0;
+    for (const [n, file] of todo.entries()) {
+      setUploading(`Uploading ${n + 1} of ${todo.length}…`);
+      try {
+        const fd = new FormData();
+        fd.append("photo", await shrink(file), "photo.jpg");
+        const res = await uploadPhoto(fd);
+        if (!res.ok) { failed++; setToast({ kind: "err", text: res.error }); continue; }
+        setUploads((u) => [...u, res.url]);
+        setA((x) => ({ ...x, images: [...x.images, res.url] }));
+      } catch {
+        failed++;
+      }
     }
+    if (failed) setToast({ kind: "err", text: `${failed} photo${failed === 1 ? "" : "s"} could not be uploaded. Try different ones.` });
+    setUploading(null);
+  }
+
+  function removePhoto(url: string) {
+    setA((x) => ({ ...x, images: x.images.filter((u) => u !== url) }));
+    // a photo uploaded in this edit and removed again isn't needed; saved photos are removed on Save
+    if (uploads.includes(url)) {
+      discardPhoto(url);
+      setUploads((u) => u.filter((x) => x !== url));
+    }
+  }
+
+  function movePhoto(i: number, dir: -1 | 1) {
+    setA((x) => {
+      const images = [...x.images];
+      [images[i], images[i + dir]] = [images[i + dir], images[i]];
+      return { ...x, images };
+    });
   }
 
   return (
@@ -281,28 +306,39 @@ function AnimalEditor({
                 ...a,
                 dant: +a.dant, live: +a.live, meat: +a.meat, price: +a.price,
               } as Partial<Animal>);
-              if (res.ok) {
-                // photos uploaded but replaced during this edit are no longer needed
-                uploads.filter((u) => u !== a.image).forEach((u) => discardPhoto(u));
-              }
               onSaved(res);
             });
           }}
         >
-          <div className="photo">
-            <span className="thumb big" aria-hidden>
-              {/* eslint-disable-next-line @next/next/no-img-element -- admin preview */}
-              {a.image ? <img src={a.image} alt="" /> : a.animal === "sheep" ? "🐑" : "🐐"}
-            </span>
-            <span className="col">
-              <label className="btn ghost">
-                {uploading ? "Uploading…" : a.image ? "Change photo" : "Add photo"}
-                <input type="file" accept="image/*" onChange={onPhoto} disabled={uploading} hidden />
+          <div className="photos">
+            <div className="row between">
+              <b>Photos ({a.images.length}/{MAX_PHOTOS})</b>
+              <label className={`btn ghost${uploading || a.images.length >= MAX_PHOTOS ? " off" : ""}`}>
+                {uploading ?? "+ Add photos"}
+                <input type="file" accept="image/*" multiple onChange={onPhotos} disabled={!!uploading || a.images.length >= MAX_PHOTOS} hidden />
               </label>
-              {a.image && (
-                <button type="button" className="sm" onClick={() => setA({ ...a, image: undefined })}>Remove photo</button>
-              )}
-            </span>
+            </div>
+            <p className="muted small">The first photo is the cover shown on the card. You can select several photos at once.</p>
+            {a.images.length === 0 ? (
+              <div className="thumb big" aria-hidden>{a.animal === "sheep" ? "🐑" : "🐐"}</div>
+            ) : (
+              <ul className="gallery">
+                {a.images.map((url, i) => (
+                  <li key={url}>
+                    <span className="thumb big">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- admin preview */}
+                      <img src={url} alt={`Photo ${i + 1}`} />
+                      {i === 0 && <span className="cover">Cover</span>}
+                    </span>
+                    <span className="row tight">
+                      <button type="button" className="sm" aria-label={`Move photo ${i + 1} left`} disabled={i === 0} onClick={() => movePhoto(i, -1)}>←</button>
+                      <button type="button" className="sm" aria-label={`Move photo ${i + 1} right`} disabled={i === a.images.length - 1} onClick={() => movePhoto(i, 1)}>→</button>
+                      <button type="button" className="sm" aria-label={`Remove photo ${i + 1}`} onClick={() => removePhoto(url)}>✕</button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <div className="grid2">
@@ -344,7 +380,7 @@ function AnimalEditor({
           </div>
 
           <div className="row">
-            <button className="btn" disabled={pending || uploading}>{pending ? "Saving…" : isNew ? "Add animal" : "Save changes"}</button>
+            <button className="btn" disabled={pending || !!uploading}>{pending ? "Saving…" : isNew ? "Add animal" : "Save changes"}</button>
             <button type="button" className="sm" onClick={cancel}>Cancel</button>
           </div>
         </form>

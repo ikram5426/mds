@@ -47,13 +47,18 @@ function oneOf<T extends string>(v: unknown, allowed: readonly T[], label: strin
   return v as T;
 }
 
+const PHOTO_URL = /^\/media\/[a-f0-9]{16}\.(jpg|png|webp)$/;
+const MAX_PHOTOS = 8;
+
 function parseAnimal(input: Partial<Animal>): Omit<Animal, "id"> {
   const animal = oneOf(input.animal, ["goat", "sheep"] as const, "Animal");
   const enName = text(input.en?.name, "English name", 60, true);
-  const image = typeof input.image === "string" && /^\/media\/[a-f0-9]{16}\.(jpg|png|webp)$/.test(input.image) ? input.image : undefined;
+  if (input.images !== undefined && !Array.isArray(input.images)) throw new Invalid("Photos are not valid.");
+  const images = [...new Set((input.images ?? []).filter((u): u is string => typeof u === "string" && PHOTO_URL.test(u)))];
+  if (images.length > MAX_PHOTOS) throw new Invalid(`At most ${MAX_PHOTOS} photos per animal.`);
   return {
     emoji: animal === "sheep" ? "🐑" : input.emoji === "🐐🐐" ? "🐐🐐" : "🐐",
-    image,
+    images,
     animal,
     type: oneOf(input.type, ["q", "m", "sd", "aq"] as const, "Type"),
     rates: oneOf(input.rates, ["m", "f"] as const, "Rates"),
@@ -96,7 +101,8 @@ export async function saveAnimal(input: Partial<Animal>): Promise<Result> {
     }
     const i = s.animals.findIndex((a) => a.id === input.id);
     if (i < 0) throw new Invalid("This animal no longer exists. Reload the page.");
-    if (s.animals[i].image !== data.image) await deletePhoto(s.animals[i].image);
+    // delete photos that were removed from this animal
+    for (const url of s.animals[i].images) if (!data.images.includes(url)) await deletePhoto(url);
     s.animals[i] = { id: input.id, ...data };
   });
 }
@@ -105,7 +111,7 @@ export async function deleteAnimal(id: string): Promise<Result> {
   return run(async (s) => {
     const a = s.animals.find((x) => x.id === id);
     if (!a) return;
-    await deletePhoto(a.image);
+    for (const url of a.images) await deletePhoto(url);
     s.animals = s.animals.filter((x) => x.id !== id);
   });
 }
@@ -167,5 +173,5 @@ export async function uploadPhoto(formData: FormData): Promise<{ ok: true; url: 
 export async function discardPhoto(url: string) {
   await requireAdmin();
   const s = await readStore();
-  if (!s.animals.some((a) => a.image === url)) await deletePhoto(url);
+  if (!s.animals.some((a) => a.images.includes(url))) await deletePhoto(url);
 }

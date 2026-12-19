@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Animal, Rates } from "@/lib/types";
 import { money, waLink, type Dict, type Locale } from "@/lib/i18n";
+import { CardPhotos, Lightbox } from "./animal-photos";
 
 type Filter = "all" | "sheep" | "goat" | "sd" | "aqq";
 
@@ -35,6 +36,7 @@ export function AnimalGrid({
 }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [open, setOpen] = useState<string | null>(null);
+  const [gallery, setGallery] = useState<{ animal: Animal; start: number } | null>(null);
   const shown = animals.filter((a) => matches(a, filter));
 
   return (
@@ -60,11 +62,7 @@ export function AnimalGrid({
           const pF = money(d, a.price);
           return (
             <div key={a.id} className={`card${open === a.id ? " open" : ""}`}>
-              {a.image ? (
-                <div className="pic" role="img" aria-label={x.name} style={{ backgroundImage: `url("${a.image}")` }} />
-              ) : (
-                <div className="pic" aria-hidden="true">{a.emoji}</div>
-              )}
+              <CardPhotos images={a.images} name={x.name} emoji={a.emoji} d={d} onOpen={(start) => setGallery({ animal: a, start })} />
               <div className="cap">
                 <span className="tag">{d[a.type]}</span>
                 <h3>{x.name}</h3>
@@ -85,6 +83,11 @@ export function AnimalGrid({
                   <div><span>{d.pm}</span><b>{money(d, a.meat * r.meat)}</b></div>
                   <div className="fx"><span>{d.pf}</span><b>{pF}</b></div>
                 </div>
+                {a.images.length > 0 && (
+                  <button type="button" className="btn alt photos-btn" onClick={() => setGallery({ animal: a, start: 0 })}>
+                    📷 {d.viewPhotos.replace("{n}", String(a.images.length))}
+                  </button>
+                )}
                 <a
                   className="btn wa"
                   target="_blank"
@@ -100,6 +103,15 @@ export function AnimalGrid({
         })}
       </div>
       <p className="empty" hidden={shown.length > 0}>{d.none}</p>
+      {gallery && (
+        <Lightbox
+          images={gallery.animal.images}
+          name={gallery.animal[lang].name}
+          start={gallery.start}
+          d={d}
+          onClose={() => setGallery(null)}
+        />
+      )}
     </>
   );
 }

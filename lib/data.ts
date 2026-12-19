@@ -11,7 +11,7 @@ export const DEFAULT_RATES = {
   f: { live: 950, meat: 2200 },
 };
 
-export const DEFAULT_ANIMALS: Omit<Animal, "id">[] = [
+export const DEFAULT_ANIMALS: Omit<Animal, "id" | "images">[] = [
   { emoji: "🐐", animal: "goat", type: "q", rates: "m", dant: 2, live: 45, meat: 22, price: 85000,
     en: { name: "Beetal Male", note: "Tall, healthy, calm nature" },
     ur: { name: "بیتل نر", note: "لمبا، صحت مند، پُرسکون مزاج" } },

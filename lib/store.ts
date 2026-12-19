@@ -131,14 +131,23 @@ function seed(): Store {
     phone: DEFAULT_PHONE,
     rates: structuredClone(DEFAULT_RATES),
     // Fixed ids, so every read of the starting data agrees on which animal is which.
-    animals: DEFAULT_ANIMALS.map((a, i) => ({ ...structuredClone(a), id: `seed${i + 1}` })),
+    animals: DEFAULT_ANIMALS.map((a, i) => ({ ...structuredClone(a), id: `seed${i + 1}`, images: [] })),
   };
+}
+
+/** Brings data saved by older versions up to date (single `image` → `images` list). */
+function normalize(s: Store): Store {
+  for (const a of s.animals as (Store["animals"][number] & { image?: string })[]) {
+    if (!Array.isArray(a.images)) a.images = a.image ? [a.image] : [];
+    delete a.image;
+  }
+  return s;
 }
 
 /** Reads the latest data. The first time ever, it saves the starting data from lib/data.ts. */
 export async function readStore(): Promise<Store> {
   const current = await backend().read();
-  if (current) return current.store;
+  if (current) return normalize(current.store);
   const s = seed();
   // Only succeeds if nothing exists yet; if another request just did it, use theirs.
   if (await backend().write(s, undefined)) return s;
@@ -165,7 +174,7 @@ export async function updateStore(change: (s: Store) => void | Promise<void>): P
       await readStore(); // creates the starting data
       current = await backend().read();
     }
-    const store = current?.store ?? seed();
+    const store = normalize(current?.store ?? seed());
     await change(store);
     if (await backend().write(store, current?.version)) return store;
   }
