@@ -80,13 +80,21 @@ export function AnimalGrid({
 
       {/* key: a new filter re-creates the cards, which replays their entrance animation */}
       <div key={picked ? filter : undefined} className={`grid${picked ? " filtered" : ""}`}>
-        {shown.map((a) => {
+        {shown.map((a, i) => {
           const x = a[lang];
           const r = rates[a.rates];
           const pF = money(d, a.price);
           return (
             <div key={a.id} id={`a${a.no}`} className={`card${open === a.id ? " open" : ""}`}>
-              <CardPhotos images={a.images} name={x.name} emoji={a.emoji} d={d} onOpen={(start) => setGallery({ animal: a, start })} />
+              <CardPhotos
+                images={a.images}
+                blur={a.blur}
+                eager={i < 2}
+                name={x.name}
+                emoji={a.emoji}
+                d={d}
+                onOpen={(start) => setGallery({ animal: a, start })}
+              />
               <div className="cap">
                 <span className="tag">{d[a.type]}</span>
                 <h3>{x.name}</h3>
@@ -158,6 +166,7 @@ export function AnimalGrid({
       {gallery && (
         <Lightbox
           images={gallery.animal.images}
+          blur={gallery.animal.blur}
           name={gallery.animal[lang].name}
           start={gallery.start}
           d={d}

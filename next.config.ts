@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
   images: {
     // Animal photos uploaded from the admin page are served from /media/<random>.jpg
     localPatterns: [{ pathname: "/media/**", search: "" }],
+    // AVIF is about 20% smaller than WebP; browsers that can't show it get WebP.
+    formats: ["image/avif", "image/webp"],
   },
   // English is served at "/" (internally the /en page); /en redirects back to "/".
   async redirects() {

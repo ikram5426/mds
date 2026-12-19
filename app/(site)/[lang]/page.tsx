@@ -79,12 +79,16 @@ export default async function Home(props: PageProps<"/[lang]">) {
             <div className="steps">
               <div className="step svc">
                 <span className="ic" aria-hidden="true">🔪</span>
-                <b>{d.v1t}</b><span>{d.v1d}</span>
+                <span className="wm" aria-hidden="true">🔪</span>
+                <b>{d.v1t}</b>
+                <span className="desc">{d.v1d}</span>
                 <WaButton className="btn" message={d.m4} label={d.ask} />
               </div>
               <div className="step svc">
                 <span className="ic" aria-hidden="true">🚚</span>
-                <b>{d.v2t}</b><span>{d.v2d}</span>
+                <span className="wm" aria-hidden="true">🚚</span>
+                <b>{d.v2t}</b>
+                <span className="desc">{d.v2d}</span>
                 <WaButton className="btn" message={d.m5} label={d.ask} />
               </div>
             </div>
@@ -94,10 +98,13 @@ export default async function Home(props: PageProps<"/[lang]">) {
         <section id="how">
           <div className="wrap">
             <h2>{d.h2h}</h2>
-            <div className="steps">
+            <div className="steps timeline">
               {(["1", "2", "3", "4"] as const).map((n) => (
-                <div className="step" key={n}>
-                  <b>{d[`s${n}t`]}</b><span>{d[`s${n}d`]}</span>
+                <div className="step how" key={n}>
+                  <span className="num" aria-hidden="true">{n}</span>
+                  {/* the number is shown in the badge, so drop the "1. " from the title */}
+                  <b>{d[`s${n}t`].replace(/^\d+\.\s*/, "")}</b>
+                  <span className="desc">{d[`s${n}d`]}</span>
                 </div>
               ))}
             </div>

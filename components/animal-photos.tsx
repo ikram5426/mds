@@ -31,12 +31,18 @@ export function CardPhotos({
   emoji,
   d,
   onOpen,
+  blur,
+  eager = false,
 }: {
   images: string[];
   name: string;
   emoji: string;
   d: Dict;
   onOpen: (index: number) => void;
+  /** Tiny blurred previews (photo URL → data URL), shown while each photo loads. */
+  blur?: Record<string, string>;
+  /** For the first cards on the page: load the cover photo straight away, ahead of other images. */
+  eager?: boolean;
 }) {
   const { ref, index, onScroll } = useSlideIndex();
 
@@ -55,7 +61,14 @@ export function CardPhotos({
             onClick={() => onOpen(i)}
             aria-label={`${name} – ${fill(d, i + 1, images.length)}`}
           >
-            <Image src={src} alt="" fill sizes="(max-width: 560px) 100vw, 320px" />
+            <Image
+              src={src}
+              alt=""
+              fill
+              sizes="(max-width: 560px) 100vw, 320px"
+              {...blurProps(blur, src)}
+              {...(eager && i === 0 ? { loading: "eager", fetchPriority: "high" } : {})}
+            />
           </button>
         ))}
       </div>
@@ -78,12 +91,14 @@ export function Lightbox({
   start,
   d,
   onClose,
+  blur,
 }: {
   images: string[];
   name: string;
   start: number;
   d: Dict;
   onClose: () => void;
+  blur?: Record<string, string>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { ref, index, onScroll, goTo } = useSlideIndex();
@@ -117,7 +132,14 @@ export function Lightbox({
       <div className="lb-track" ref={ref} onScroll={onScroll}>
         {images.map((src, i) => (
           <div key={src} className="lb-slide" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-            <Image src={src} alt={`${name} – ${fill(d, i + 1, images.length)}`} fill sizes="100vw" priority={i === start} />
+            <Image
+              src={src}
+              alt={`${name} – ${fill(d, i + 1, images.length)}`}
+              fill
+              sizes="100vw"
+              {...blurProps(blur, src)}
+              {...(i === start ? { loading: "eager", fetchPriority: "high" } : {})}
+            />
           </div>
         ))}
       </div>
@@ -131,4 +153,10 @@ export function Lightbox({
       )}
     </dialog>
   );
+}
+
+/** Blurred preview while the photo loads, if one was made when it was uploaded. */
+function blurProps(blur: Record<string, string> | undefined, src: string) {
+  const b = blur?.[src];
+  return b ? ({ placeholder: "blur", blurDataURL: b } as const) : {};
 }

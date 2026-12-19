@@ -196,15 +196,36 @@ function Num({ label, value, onChange }: { label: string; value: string; onChang
 
 // ── Add / edit one animal ──────────────────────────────────────────────────
 
-/** Shrinks a photo in the browser before uploading, so uploads are fast and small. */
-async function shrink(file: File): Promise<Blob> {
+/** Shrinks a photo in the browser before uploading, so uploads are fast and small.
+ *  Also makes its tiny blurred preview (shown on the site while the real photo loads). */
+async function shrink(file: File): Promise<{ photo: Blob; blur: string }> {
   const bmp = await createImageBitmap(file);
   const scale = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas");
   c.width = Math.round(bmp.width * scale);
   c.height = Math.round(bmp.height * scale);
   c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-  return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("resize failed"))), "image/jpeg", 0.85));
+  const photo = await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("resize failed"))), "image/jpeg", 0.85));
+  return { photo, blur: tinyPreview(bmp, bmp.width, bmp.height) };
+}
+
+/** A 16px-wide JPEG as a data URL (about 1 KB). The site enlarges and blurs it. */
+function tinyPreview(src: CanvasImageSource, w: number, h: number): string {
+  const c = document.createElement("canvas");
+  c.width = 16;
+  c.height = Math.max(1, Math.round((16 * h) / w));
+  c.getContext("2d")!.drawImage(src, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.6);
+}
+
+/** Makes the preview for a photo uploaded before previews existed (from the stored photo). */
+function previewFromUrl(url: string): Promise<string> {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => res(tinyPreview(img, img.naturalWidth, img.naturalHeight));
+    img.onerror = rej;
+    img.src = url;
+  });
 }
 
 function AnimalEditor({
@@ -231,6 +252,7 @@ function AnimalEditor({
     en: { name: initial.en?.name ?? "", note: initial.en?.note ?? "" },
     ur: { name: initial.ur?.name ?? "", note: initial.ur?.note ?? "" },
     images: initial.images ?? [],
+    blur: initial.blur ?? {},
   }));
   const [uploads, setUploads] = useState<string[]>([]); // photos uploaded in this edit
   const [uploading, setUploading] = useState<string | null>(null); // progress text while uploading
@@ -257,11 +279,12 @@ function AnimalEditor({
       setUploading(`Uploading ${n + 1} of ${todo.length}…`);
       try {
         const fd = new FormData();
-        fd.append("photo", await shrink(file), "photo.jpg");
+        const { photo, blur } = await shrink(file);
+        fd.append("photo", photo, "photo.jpg");
         const res = await uploadPhoto(fd);
         if (!res.ok) { failed++; setToast({ kind: "err", text: res.error }); continue; }
         setUploads((u) => [...u, res.url]);
-        setA((x) => ({ ...x, images: [...x.images, res.url] }));
+        setA((x) => ({ ...x, images: [...x.images, res.url], blur: { ...x.blur, [res.url]: blur } }));
       } catch {
         failed++;
       }
@@ -269,6 +292,16 @@ function AnimalEditor({
     if (failed) setToast({ kind: "err", text: `${failed} photo${failed === 1 ? "" : "s"} could not be uploaded. Try different ones.` });
     setUploading(null);
   }
+
+  // Photos saved before blurred previews existed get one now; it is stored on the next Save.
+  useEffect(() => {
+    for (const url of initial.images ?? []) {
+      if (initial.blur?.[url]) continue;
+      previewFromUrl(url)
+        .then((b) => setA((x) => ({ ...x, blur: { ...x.blur, [url]: b } })))
+        .catch(() => {});
+    }
+  }, [initial]);
 
   function removePhoto(url: string) {
     setA((x) => ({ ...x, images: x.images.filter((u) => u !== url) }));

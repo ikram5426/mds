@@ -11,6 +11,8 @@ export type Animal = {
   emoji: string;
   /** Photo URLs, e.g. "/media/abc123.jpg" (uploaded from the admin page). The first one is the cover. */
   images: string[];
+  /** Tiny blurred preview per photo (photo URL → data URL, about 1 KB), shown while the photo loads. */
+  blur?: Record<string, string>;
   animal: "goat" | "sheep";
   type: AnimalType;
   /** Which rate row to use for live/meat price. */

@@ -49,6 +49,8 @@ function oneOf<T extends string>(v: unknown, allowed: readonly T[], label: strin
 
 const PHOTO_URL = /^\/media\/[a-f0-9]{16}\.(jpg|png|webp)$/;
 const MAX_PHOTOS = 8;
+const BLUR_URL = /^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/]+=*$/;
+const MAX_BLUR = 3000;
 
 function parseAnimal(input: Partial<Animal>): Omit<Animal, "id" | "no"> {
   const animal = oneOf(input.animal, ["goat", "sheep"] as const, "Animal");
@@ -56,9 +58,17 @@ function parseAnimal(input: Partial<Animal>): Omit<Animal, "id" | "no"> {
   if (input.images !== undefined && !Array.isArray(input.images)) throw new Invalid("Photos are not valid.");
   const images = [...new Set((input.images ?? []).filter((u): u is string => typeof u === "string" && PHOTO_URL.test(u)))];
   if (images.length > MAX_PHOTOS) throw new Invalid(`At most ${MAX_PHOTOS} photos per animal.`);
+  // blurred previews: only for this animal's photos, only small JPEG/WebP data URLs
+  const blur: Record<string, string> = {};
+  if (input.blur && typeof input.blur === "object")
+    for (const url of images) {
+      const v = (input.blur as Record<string, unknown>)[url];
+      if (typeof v === "string" && v.length <= MAX_BLUR && BLUR_URL.test(v)) blur[url] = v;
+    }
   return {
     emoji: animal === "sheep" ? "🐑" : input.emoji === "🐐🐐" ? "🐐🐐" : "🐐",
     images,
+    blur,
     animal,
     type: oneOf(input.type, ["q", "m", "sd", "aq"] as const, "Type"),
     rates: oneOf(input.rates, ["m", "f"] as const, "Rates"),
