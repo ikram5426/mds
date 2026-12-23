@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { checkPassword, endSession, requireAdmin, startSession } from "@/lib/auth";
 import { deletePhoto, newId, readStore, savePhoto, updateStore } from "@/lib/store";
-import type { Animal, Rates, Store } from "@/lib/types";
+import type { Animal, MeatItem, Rates, Store } from "@/lib/types";
 
 export type Result = { ok: true; store: Store } | { ok: false; error: string };
 
@@ -52,19 +52,43 @@ const MAX_PHOTOS = 8;
 const BLUR_URL = /^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/]+=*$/;
 const MAX_BLUR = 3000;
 
-function parseAnimal(input: Partial<Animal>): Omit<Animal, "id" | "no"> {
-  const animal = oneOf(input.animal, ["goat", "sheep"] as const, "Animal");
-  const enName = text(input.en?.name, "English name", 60, true);
+/** Photo list and blurred previews of one animal or meat item. */
+function parsePhotos(input: { images?: unknown; blur?: unknown }, what: string) {
   if (input.images !== undefined && !Array.isArray(input.images)) throw new Invalid("Photos are not valid.");
-  const images = [...new Set((input.images ?? []).filter((u): u is string => typeof u === "string" && PHOTO_URL.test(u)))];
-  if (images.length > MAX_PHOTOS) throw new Invalid(`At most ${MAX_PHOTOS} photos per animal.`);
-  // blurred previews: only for this animal's photos, only small JPEG/WebP data URLs
+  const images = [...new Set(((input.images ?? []) as unknown[]).filter((u): u is string => typeof u === "string" && PHOTO_URL.test(u)))];
+  if (images.length > MAX_PHOTOS) throw new Invalid(`At most ${MAX_PHOTOS} photos per ${what}.`);
+  // blurred previews: only for these photos, only small JPEG/WebP data URLs
   const blur: Record<string, string> = {};
   if (input.blur && typeof input.blur === "object")
     for (const url of images) {
       const v = (input.blur as Record<string, unknown>)[url];
       if (typeof v === "string" && v.length <= MAX_BLUR && BLUR_URL.test(v)) blur[url] = v;
     }
+  return { images, blur };
+}
+
+/** English and Urdu name/note; Urdu falls back to English if left empty. */
+function parseNames(input: { en?: { name?: unknown; note?: unknown }; ur?: { name?: unknown; note?: unknown } }) {
+  const enName = text(input.en?.name, "English name", 60, true);
+  const enNote = text(input.en?.note, "English note", 200);
+  return {
+    en: { name: enName, note: enNote },
+    ur: { name: text(input.ur?.name, "Urdu name", 60) || enName, note: text(input.ur?.note, "Urdu note", 200) || enNote },
+  };
+}
+
+function parseMeat(input: Partial<MeatItem>): Omit<MeatItem, "id" | "no"> {
+  return {
+    emoji: ["🥩", "🍖", "🍗", "🫀", "🦴"].includes(input.emoji ?? "") ? input.emoji! : "🥩",
+    ...parsePhotos(input, "item"),
+    price: num(input.price, "Price per kg", 1_000_000, true),
+    ...parseNames(input),
+  };
+}
+
+function parseAnimal(input: Partial<Animal>): Omit<Animal, "id" | "no"> {
+  const animal = oneOf(input.animal, ["goat", "sheep"] as const, "Animal");
+  const { images, blur } = parsePhotos(input, "animal");
   return {
     emoji: animal === "sheep" ? "🐑" : input.emoji === "🐐🐐" ? "🐐🐐" : "🐐",
     images,
@@ -76,12 +100,7 @@ function parseAnimal(input: Partial<Animal>): Omit<Animal, "id" | "no"> {
     live: num(input.live, "Live weight", 500),
     meat: num(input.meat, "Meat weight", 500),
     price: num(input.price, "Fixed price", 100_000_000, true),
-    en: { name: enName, note: text(input.en?.note, "English note", 200) },
-    // Urdu falls back to English if left empty, like the old admin panel.
-    ur: {
-      name: text(input.ur?.name, "Urdu name", 60) || enName,
-      note: text(input.ur?.note, "Urdu note", 200) || text(input.en?.note, "English note", 200),
-    },
+    ...parseNames(input),
   };
 }
 
@@ -135,6 +154,40 @@ export async function moveAnimal(id: string, dir: -1 | 1): Promise<Result> {
   });
 }
 
+// ── Meat ─────────────────────────────────────────────────────────────────
+
+export async function saveMeat(input: Partial<MeatItem>): Promise<Result> {
+  return run(async (s) => {
+    const data = parseMeat(input);
+    if (!input.id) {
+      s.meat.push({ id: newId(), no: ++s.lastMeatNo, ...data });
+      return;
+    }
+    const i = s.meat.findIndex((m) => m.id === input.id);
+    if (i < 0) throw new Invalid("This item no longer exists. Reload the page.");
+    for (const url of s.meat[i].images) if (!data.images.includes(url)) await deletePhoto(url);
+    s.meat[i] = { id: input.id, no: s.meat[i].no, ...data };
+  });
+}
+
+export async function deleteMeat(id: string): Promise<Result> {
+  return run(async (s) => {
+    const m = s.meat.find((x) => x.id === id);
+    if (!m) return;
+    for (const url of m.images) await deletePhoto(url);
+    s.meat = s.meat.filter((x) => x.id !== id);
+  });
+}
+
+export async function moveMeat(id: string, dir: -1 | 1): Promise<Result> {
+  return run((s) => {
+    const i = s.meat.findIndex((m) => m.id === id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= s.meat.length) return;
+    [s.meat[i], s.meat[j]] = [s.meat[j], s.meat[i]];
+  });
+}
+
 // ── Rates & contact ──────────────────────────────────────────────────────
 
 export async function saveSettings(input: { phone: string; rates: Rates; map?: string }): Promise<Result> {
@@ -164,7 +217,7 @@ function detect(b: Uint8Array): "jpg" | "png" | "webp" | null {
   return null;
 }
 
-/** Saves an uploaded photo and returns its URL. It's attached to an animal when that animal is saved. */
+/** Saves an uploaded photo and returns its URL. It's attached to an animal or meat item when that is saved. */
 export async function uploadPhoto(formData: FormData): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   try {
     await requireAdmin();
@@ -184,7 +237,7 @@ export async function uploadPhoto(formData: FormData): Promise<{ ok: true; url: 
 export async function discardPhoto(url: string) {
   await requireAdmin();
   const s = await readStore();
-  if (!s.animals.some((a) => a.images.includes(url))) await deletePhoto(url);
+  if (![...s.animals, ...s.meat].some((x) => x.images.includes(url))) await deletePhoto(url);
 }
 
 /** Map location: an address, "lat,lng", or a pasted Google Maps link (its "@lat,lng" is used). */

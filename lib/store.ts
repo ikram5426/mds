@@ -11,7 +11,7 @@ import { randomBytes } from "node:crypto";
 import { cache } from "react";
 import { connection } from "next/server";
 import { getStore as getBlobStore } from "@netlify/blobs";
-import { DEFAULT_ANIMALS, DEFAULT_PHONE, DEFAULT_RATES } from "./data";
+import { DEFAULT_ANIMALS, DEFAULT_PHONE, DEFAULT_RATES, defaultMeat } from "./data";
 import type { Store } from "./types";
 
 type PhotoExt = "jpg" | "png" | "webp";
@@ -126,17 +126,24 @@ export function newId() {
   return randomBytes(6).toString("hex");
 }
 
+function seedMeat(rates: Store["rates"]): Store["meat"] {
+  return defaultMeat(rates).map((m, i) => ({ ...m, id: `meat${i + 1}`, no: i + 1, images: [] }));
+}
+
 function seed(): Store {
+  const meat = seedMeat(DEFAULT_RATES);
   return {
     phone: DEFAULT_PHONE,
     rates: structuredClone(DEFAULT_RATES),
     // Fixed ids, so every read of the starting data agrees on which animal is which.
     animals: DEFAULT_ANIMALS.map((a, i) => ({ ...structuredClone(a), id: `seed${i + 1}`, no: i + 1, images: [] })),
     lastNo: DEFAULT_ANIMALS.length,
+    meat,
+    lastMeatNo: meat.length,
   };
 }
 
-/** Brings data saved by older versions up to date (single `image` → `images` list, animal numbers). */
+/** Brings data saved by older versions up to date (single `image` → `images` list, animal numbers, meat list). */
 function normalize(s: Store): Store {
   for (const a of s.animals as (Store["animals"][number] & { image?: string })[]) {
     if (!Array.isArray(a.images)) a.images = a.image ? [a.image] : [];
@@ -145,6 +152,13 @@ function normalize(s: Store): Store {
   // Give numbers to animals saved before numbers existed, in list order (same result on every read).
   s.lastNo = Math.max(s.lastNo || 0, ...s.animals.map((a) => (Number.isInteger(a.no) && a.no > 0 ? a.no : 0)));
   for (const a of s.animals) if (!(Number.isInteger(a.no) && a.no > 0)) a.no = ++s.lastNo;
+  // Data saved before the Meat page existed gets the starting meat list (fixed ids, so every read agrees).
+  if (!Array.isArray(s.meat)) {
+    s.meat = seedMeat(s.rates);
+    s.lastMeatNo = s.meat.length;
+  }
+  for (const m of s.meat) if (!Array.isArray(m.images)) m.images = [];
+  s.lastMeatNo = Math.max(s.lastMeatNo || 0, ...s.meat.map((m) => m.no || 0));
   return s;
 }
 

@@ -14,12 +14,18 @@ const nextConfig: NextConfig = {
     // AVIF is about 20% smaller than WebP; browsers that can't show it get WebP.
     formats: ["image/avif", "image/webp"],
   },
-  // English is served at "/" (internally the /en page); /en redirects back to "/".
+  // English is served at "/" and "/meat" (internally the /en pages); /en/... redirects back.
   async redirects() {
-    return [{ source: "/en", destination: "/", permanent: true }];
+    return [
+      { source: "/en", destination: "/", permanent: true },
+      { source: "/en/meat", destination: "/meat", permanent: true },
+    ];
   },
   async rewrites() {
-    return [{ source: "/", destination: "/en" }];
+    return [
+      { source: "/", destination: "/en" },
+      { source: "/meat", destination: "/en/meat" },
+    ];
   },
   partialPrefetching: true,
   turbopack: {

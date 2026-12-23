@@ -8,6 +8,13 @@ export function hasLocale(l: string): l is Locale {
 /** Path of each language's home page. English lives at "/". */
 export const homePath: Record<Locale, string> = { en: "/", ur: "/ur" };
 
+/** The site has two modes, switched at the top: live animals (home page) and meat by the kg. */
+export type Mode = "live" | "meat";
+export const sitePath: Record<Mode, Record<Locale, string>> = {
+  live: homePath,
+  meat: { en: "/meat", ur: "/ur/meat" },
+};
+
 const en = {
   title: "MDS Meat | Qurbani & Meat Goats",
   description: "Healthy, fat-tailed sheep and goats for Qurbani, Sadqa, Aqiqa and meat. Qasai facility and home delivery. Order on WhatsApp.",
@@ -46,6 +53,30 @@ const en = {
   photoOf: "Photo {n} of {total}",
   prevPhoto: "Previous photo",
   nextPhoto: "Next photo",
+
+  modeLive: "Live animals", modeMeat: "Meat", modeLabel: "Live animals or meat",
+  // ── Meat page (x = meat version of the key above) ──
+  xTitle: "MDS Meat | Fresh Goat & Sheep Meat by the kg",
+  xDesc: "Fresh bakra and dumba meat, qeema, kaleji, chanp and raan, cut to order. Home delivery in Karachi. Order on WhatsApp.",
+  xN1: "Our meat", xH1: "Fresh goat and sheep meat, cut the way you like", xView: "See today’s meat",
+  xEyebrow: "Fresh meat prices", xH2r: "Today’s meat rates",
+  xH2g: "Fresh meat",
+  xSubg: "Pick an item, choose how many kg you need and order on WhatsApp. We cut it fresh for you.",
+  xNone: "Our meat list is being updated. Message us on WhatsApp for today’s prices.",
+  xS1t: "1. Choose", xS1d: "Pick the meat and how many kg you need.",
+  xS2t: "2. Order on WhatsApp", xS2d: "Send your order. We confirm the price and the time.",
+  xS3t: "3. Cut fresh", xS3d: "We cut and clean your meat fresh, the way you asked: boti, qeema or chanp.",
+  xS4t: "4. Delivery", xS4d: "Collect it from the shop or get it delivered to your door.",
+  xV1t: "Cut to order", xV1d: "Boti, qeema, chanp or a whole raan: our butcher cuts your meat exactly how you want it.",
+  xV2t: "Home delivery", xV2d: "Fresh meat delivered to your door. Message us your area to confirm.",
+  xCtah: "Ready to order fresh meat?",
+  xM1: "Assalam o Alaikum, I’d like to ask about your meat prices.",
+  xM2: "Assalam o Alaikum, I’d like to order meat.",
+  xM4: "Assalam o Alaikum, I’d like to ask how you can cut the meat.",
+  xM5: "Assalam o Alaikum, I’d like meat delivered to my home. My area is: ",
+  /** {name}, {kg}, {price}, {total} and {link} are filled in for each order. */
+  xMo: "Assalam o Alaikum, I’d like to order {name}: {kg} kg ({price} per kg, about {total}). Is it available today?\n{link}",
+  order: "Order on WhatsApp", qty: "Quantity", less: "Less", more: "More", approx: "About {total}", perKgShort: "/ kg",
 };
 
 export type Dict = typeof en;
@@ -87,6 +118,28 @@ const ur: Dict = {
   photoOf: "تصویر {n} از {total}",
   prevPhoto: "پچھلی تصویر",
   nextPhoto: "اگلی تصویر",
+
+  modeLive: "زندہ جانور", modeMeat: "گوشت", modeLabel: "زندہ جانور یا گوشت",
+  xTitle: "ایم ڈی ایس میٹ | تازہ بکرے اور دنبے کا گوشت",
+  xDesc: "تازہ بکرے اور دنبے کا گوشت، قیمہ، کلیجی، چانپ اور ران، آپ کی پسند کے مطابق۔ کراچی میں ہوم ڈیلیوری۔ واٹس ایپ پر آرڈر کریں۔",
+  xN1: "ہمارا گوشت", xH1: "تازہ بکرے اور دنبے کا گوشت، آپ کی پسند کے مطابق", xView: "آج کا گوشت دیکھیں",
+  xEyebrow: "Fresh meat", xH2r: "آج کے گوشت کے ریٹ",
+  xH2g: "تازہ گوشت",
+  xSubg: "گوشت چنیں، کتنے کلو چاہیے وہ منتخب کریں اور واٹس ایپ پر آرڈر کریں۔ ہم آپ کے لیے تازہ کاٹیں گے۔",
+  xNone: "گوشت کی فہرست اپ ڈیٹ ہو رہی ہے۔ آج کے ریٹ کے لیے واٹس ایپ پر میسج کریں۔",
+  xS1t: "1. انتخاب", xS1d: "گوشت اور کلو کی مقدار چنیں۔",
+  xS2t: "2. واٹس ایپ پر آرڈر", xS2d: "آرڈر بھیجیں۔ ہم قیمت اور وقت کی تصدیق کریں گے۔",
+  xS3t: "3. تازہ کٹائی", xS3d: "ہم آپ کا گوشت آپ کی پسند کے مطابق تازہ کاٹ کر صاف کرتے ہیں: بوٹی، قیمہ یا چانپ۔",
+  xS4t: "4. ڈیلیوری", xS4d: "دکان سے خود لے جائیں یا گھر پر ڈیلیوری منگوائیں۔",
+  xV1t: "پسند کی کٹائی", xV1d: "بوٹی، قیمہ، چانپ یا پوری ران: ہمارا قصائی گوشت بالکل آپ کی پسند کے مطابق کاٹتا ہے۔",
+  xV2t: "ہوم ڈیلیوری", xV2d: "تازہ گوشت آپ کے دروازے تک۔ تصدیق کے لیے اپنا علاقہ میسج کریں۔",
+  xCtah: "تازہ گوشت آرڈر کرنے کے لیے تیار ہیں؟",
+  xM1: "السلام علیکم، مجھے آپ کے گوشت کے ریٹ پوچھنے ہیں۔",
+  xM2: "السلام علیکم، مجھے گوشت کا آرڈر دینا ہے۔",
+  xM4: "السلام علیکم، مجھے گوشت کی کٹائی کے بارے میں پوچھنا ہے۔",
+  xM5: "السلام علیکم، مجھے گوشت کی ہوم ڈیلیوری چاہیے۔ میرا علاقہ ہے: ",
+  xMo: "السلام علیکم، مجھے {name} چاہیے: {kg} کلو ({price} فی کلو، تقریباً {total})۔ کیا آج دستیاب ہے؟\n{link}",
+  order: "واٹس ایپ پر آرڈر کریں", qty: "مقدار", less: "کم", more: "زیادہ", approx: "تقریباً {total}", perKgShort: "/ کلو",
 };
 
 export const dictionaries: Record<Locale, Dict> = { en, ur };

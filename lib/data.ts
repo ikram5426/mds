@@ -1,4 +1,4 @@
-import type { Animal } from "./types";
+import type { Animal, MeatItem, Rates } from "./types";
 
 // Seed data: used only the first time, to create data/store.json.
 // After that, edit everything from the admin page at /admin.
@@ -39,3 +39,28 @@ export const DEFAULT_ANIMALS: Omit<Animal, "id" | "no" | "images">[] = [
     en: { name: "Aqiqa Goat", note: "Healthy and free of defects, suitable for aqiqa" },
     ur: { name: "عقیقے کا بکرا", note: "صحت مند، بے عیب، عقیقے کے لیے موزوں" } },
 ];
+
+/** Starting meat list. Bakra and dumba meat start at the male meat rate; the others have
+ *  no price yet, so they stay hidden on the site until a price is set in /admin. */
+export function defaultMeat(rates: Rates): Omit<MeatItem, "id" | "no" | "images">[] {
+  return [
+    { emoji: "🥩", price: rates.m.meat,
+      en: { name: "Bakre ka gosht", note: "Fresh goat meat, cut the way you like" },
+      ur: { name: "بکرے کا گوشت", note: "تازہ بکرے کا گوشت، آپ کی پسند کے مطابق کٹا ہوا" } },
+    { emoji: "🥩", price: rates.m.meat,
+      en: { name: "Dumbe ka gosht", note: "Fresh sheep meat, cut the way you like" },
+      ur: { name: "دنبے کا گوشت", note: "تازہ دنبے کا گوشت، آپ کی پسند کے مطابق کٹا ہوا" } },
+    { emoji: "🍖", price: 0,
+      en: { name: "Qeema", note: "Freshly minced in front of you" },
+      ur: { name: "قیمہ", note: "آپ کے سامنے تازہ قیمہ" } },
+    { emoji: "🫀", price: 0,
+      en: { name: "Kaleji", note: "Fresh liver" },
+      ur: { name: "کلیجی", note: "تازہ کلیجی" } },
+    { emoji: "🍖", price: 0,
+      en: { name: "Chanp", note: "Ribs and chops" },
+      ur: { name: "چانپ", note: "پسلیاں اور چانپ" } },
+    { emoji: "🍗", price: 0,
+      en: { name: "Raan", note: "Whole leg, for roast or sajji" },
+      ur: { name: "ران", note: "پوری ران، روسٹ یا سجی کے لیے" } },
+  ];
+}

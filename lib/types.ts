@@ -28,6 +28,21 @@ export type Animal = {
   ur: { name: string; note: string };
 };
 
+/** A cut of meat sold by the kg (shown on the Meat page). */
+export type MeatItem = {
+  id: string;
+  /** Item number (#3), used in WhatsApp links. Never changes or gets reused. */
+  no: number;
+  emoji: string;
+  /** Photo URLs; the first one is the cover. */
+  images: string[];
+  blur?: Record<string, string>;
+  /** Price in Rs. per kg. 0 = not shown on the site yet. */
+  price: number;
+  en: { name: string; note: string };
+  ur: { name: string; note: string };
+};
+
 export type Store = {
   phone: string;
   rates: Rates;
@@ -36,4 +51,8 @@ export type Store = {
   map?: string;
   /** Highest animal number ever given out, so numbers of deleted animals are not reused. */
   lastNo: number;
+  /** Meat cuts sold by the kg. */
+  meat: MeatItem[];
+  /** Highest meat item number ever given out. */
+  lastMeatNo: number;
 };

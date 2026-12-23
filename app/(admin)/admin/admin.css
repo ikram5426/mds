@@ -56,3 +56,4 @@ h1{font-size:22px;margin:0 0 14px}h2{font-size:19px;margin:0}
 .actions{width:100%;justify-content:flex-start;padding-left:68px}
 }
 .item .no{color:#7a1f1f;font-weight:700;margin-inline-end:2px}
+.warn{color:#a8681a;font-weight:600}

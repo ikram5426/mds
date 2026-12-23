@@ -570,3 +570,51 @@ html[lang="ur"] .map-info .btn{font-size:17px;padding:6px 16px}
 @media (prefers-reduced-motion:no-preference){@supports (animation-timeline:view()){
   .map-card{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
 }}
+
+/* ───────── Live animals / Meat switch (top of the page) ─────────
+   A light pill holding two choices; the current one is the red button. */
+.mode-toggle{display:inline-flex;gap:4px;padding:5px;margin:0 auto 28px;border-radius:999px;
+  background:linear-gradient(180deg,#fff 0%,color-mix(in srgb,var(--cream-dark) 85%,#fff) 100%);
+  border:1px solid rgba(255,255,255,.95);
+  box-shadow:0 1px 2px rgba(31,26,23,.08),0 12px 28px -10px rgba(122,31,31,.35),inset 0 1px 0 #fff}
+.mode-toggle a{display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:999px;text-decoration:none;
+  font:700 16px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--brand-dark);
+  transition:transform .25s var(--ease-out),box-shadow .25s var(--ease-out),background-color .25s}
+.mode-toggle a span{font-size:20px;line-height:1}
+.mode-toggle a.on{background:var(--btn-grad);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);box-shadow:0 6px 16px rgba(122,31,31,.3)}
+.mode-toggle a:not(.on):active{transform:scale(.96)}
+@media (hover:hover){.mode-toggle a:not(.on):hover{background:color-mix(in srgb,var(--accent) 16%,transparent)}}
+.mode-toggle a:focus-visible{outline:3px solid var(--brand-light);outline-offset:2px}
+html[lang="ur"] .mode-toggle a{font-family:var(--font-urdu),"Jameel Noori Nastaleeq",serif;font-weight:400;font-size:20px;line-height:1.8;padding:4px 22px}
+@media (max-width:420px){.mode-toggle a{padding:9px 16px;font-size:15px}html[lang="ur"] .mode-toggle a{padding:3px 16px;font-size:18px}}
+@media (prefers-reduced-motion:no-preference){.mode-toggle{animation:rise .8s var(--ease-out) both}}
+
+/* ───────── Meat cards: name + price per kg, note, kg picker, order button ───────── */
+.meat-card .cap{row-gap:8px;align-items:start}
+.meat-card .cap h3{grid-column:1;grid-row:1;align-self:center}
+.meat-card .cap .price{grid-column:2;grid-row:1;align-self:center}
+.meat-card .cap .price small{font-size:12px;font-weight:600;color:var(--muted)}
+.meat-card .note,.meat-card .qty,.meat-card .cap-actions{grid-column:1/-1;grid-row:auto}
+.meat-card .note{margin:0;color:var(--muted);font:14px/1.5 system-ui,sans-serif}
+.meat-card .cap-actions{margin-top:2px}
+.qty{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.qty-label{font:600 13px system-ui,sans-serif;color:var(--muted)}
+.stepper{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.75);
+  border:1px solid color-mix(in srgb,var(--brand) 22%,transparent);box-shadow:inset 0 1px 0 #fff}
+.stepper button{width:30px;height:30px;border-radius:50%;border:0;padding:0;cursor:pointer;
+  background:var(--btn-grad);color:#fff;font:700 18px/1 system-ui,sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.3);
+  box-shadow:0 3px 8px rgba(122,31,31,.25);transition:transform .2s var(--ease-out)}
+.stepper button:active{transform:scale(.9)}
+.stepper button:disabled{opacity:.35;cursor:default;transform:none}
+.stepper button:focus-visible{outline:3px solid var(--brand-light);outline-offset:2px}
+.stepper output{min-width:64px;text-align:center;font:700 15px system-ui,sans-serif;color:var(--text);font-variant-numeric:tabular-nums}
+.qty .total{margin-inline-start:auto;font:700 14px system-ui,sans-serif;color:color-mix(in srgb,var(--accent) 75%,var(--text));white-space:nowrap}
+/* no details panel on meat cards, so the caption and photo count stay visible on hover */
+@media (hover:hover){.meat-card:hover .cap{opacity:1}.meat-card:hover .pic .count,.meat-card:hover .pic .dots{opacity:1}}
+html[lang="ur"] .meat-card .note{font-family:var(--font-urdu),"Jameel Noori Nastaleeq",serif;font-size:17px;line-height:1.9}
+html[lang="ur"] .qty-label,html[lang="ur"] .qty .total,html[lang="ur"] .stepper output{font-family:var(--font-urdu),"Jameel Noori Nastaleeq",serif;font-weight:400;font-size:17px;line-height:1.9}
+html[lang="ur"] .cap .price small{font-family:var(--font-urdu),"Jameel Noori Nastaleeq",serif;font-weight:400;font-size:15px}
+
+/* meat rates: as many cards as there are priced items */
+.rate-cards.meat{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.rate-cards.meat .rate-card{max-width:none}
